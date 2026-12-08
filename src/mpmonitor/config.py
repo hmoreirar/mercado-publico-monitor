@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     """Configuración de la aplicación.
 
     Los nombres de las variables de entorno se derivan del nombre del campo en
-    mayúsculas. Los secretos son opcionales porque la Etapa 1 no realiza
-    llamadas externas.
+    mayúsculas. Los secretos son opcionales para permitir tareas locales sin
+    credenciales.
     """
 
     model_config = SettingsConfigDict(
@@ -38,6 +38,11 @@ class Settings(BaseSettings):
 
     http_timeout_seconds: float = Field(default=20.0, gt=0)
     http_min_interval_seconds: float = Field(default=1.2, ge=0)
+    http_user_agent: str = Field(default="mercado-publico-monitor/0.2.0", min_length=1)
+    http_max_attempts: int = Field(default=3, ge=1, le=10)
+    http_backoff_base_seconds: float = Field(default=1.0, ge=0)
+    http_backoff_max_seconds: float = Field(default=30.0, ge=0)
+    http_retry_jitter_seconds: float = Field(default=0.5, ge=0)
     daily_request_budget: int = Field(default=8000, gt=0)
 
     maule_region_code: int = 7

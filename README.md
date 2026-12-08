@@ -4,9 +4,10 @@ Monitor automatizado de oportunidades de contratación pública en Chile. La
 versión 1 prioriza servicios tecnológicos que puede ejecutar un proveedor
 pequeño o un desarrollador independiente.
 
-Esta es la **Etapa 1**: estructura del proyecto, dominio, persistencia SQLite,
-migraciones Alembic, configuración y pruebas. Todavía no consulta las APIs de
-Mercado Público ni envía mensajes por Telegram.
+Esta es la **Etapa 2**: estructura, dominio, persistencia SQLite, migraciones,
+configuración, clientes HTTP y adaptadores para Licitaciones API v1 y Compra
+Ágil API v2. Todavía no hay recolección programada, filtros, viabilidad,
+persistencia de oportunidades recolectadas, Telegram ni systemd.
 
 ## Requisitos
 
@@ -15,8 +16,9 @@ Mercado Público ni envía mensajes por Telegram.
 - `uv` para administrar el entorno virtual y las dependencias.
 - SQLite (incluido en Python mediante `sqlite3`).
 
-No se requieren credenciales para esta etapa. El ticket de Mercado Público y
-el token de Telegram se configurarán en etapas posteriores.
+Las pruebas no requieren credenciales. Para ejecutar llamadas reales se
+necesita `MERCADO_PUBLICO_TICKET`; el token de Telegram se usará en una etapa
+posterior. No se asume que el ticket ya esté disponible.
 
 ## Instalación
 
@@ -51,11 +53,16 @@ Variables principales:
 | `DATABASE_URL` | `sqlite:///./data/mpmonitor.db` | Ruta de la base SQLite |
 | `TIMEZONE` | `America/Santiago` | Zona horaria de presentación |
 | `LOG_LEVEL` | `INFO` | Nivel de logging |
-| `MERCADO_PUBLICO_TICKET` | vacío | Ticket de API, Etapa 2 |
-| `TELEGRAM_BOT_TOKEN` | vacío | Token de Telegram, Etapa 5 |
-| `TELEGRAM_CHAT_ID` | vacío | Chat de Telegram, Etapa 5 |
+| `MERCADO_PUBLICO_TICKET` | vacío | Ticket de API |
+| `TELEGRAM_BOT_TOKEN` | vacío | Token de Telegram, etapa posterior |
+| `TELEGRAM_CHAT_ID` | vacío | Chat de Telegram, etapa posterior |
 | `HTTP_TIMEOUT_SECONDS` | `20` | Timeout HTTP |
 | `HTTP_MIN_INTERVAL_SECONDS` | `1.2` | Espaciado entre solicitudes |
+| `HTTP_USER_AGENT` | `mercado-publico-monitor/0.2.0` | User-Agent identificable |
+| `HTTP_MAX_ATTEMPTS` | `3` | Intentos totales por solicitud |
+| `HTTP_BACKOFF_BASE_SECONDS` | `1` | Base del backoff exponencial |
+| `HTTP_BACKOFF_MAX_SECONDS` | `30` | Tope del backoff |
+| `HTTP_RETRY_JITTER_SECONDS` | `0.5` | Jitter adicional |
 | `DAILY_REQUEST_BUDGET` | `8000` | Tope local de cuota diaria |
 | `MAULE_REGION_CODE` | `7` | Prioridad regional |
 | `VIABILITY_HIGH_MAX_BUDGET_CLP` | `30000000` | Umbral de viabilidad alta |
@@ -116,6 +123,55 @@ uv run mpmonitor init-db
 
 `python -m mpmonitor` también funciona dentro del entorno virtual.
 
+## Clientes HTTP
+
+Los clientes no se ejecutan desde la CLI todavía. Se pueden usar desde Python
+con el ticket configurado:
+
+```python
+from mpmonitor.config import get_settings
+from mpmonitor.sources import CompraAgilClient, LicitacionesClient
+from mpmonitor.sources.http import RequestBudget
+
+settings = get_settings()
+budget = RequestBudget(settings.daily_request_budget)
+
+with LicitacionesClient.from_settings(settings, budget=budget) as licitaciones:
+    activas = licitaciones.list_active()
+    detalle = licitaciones.get_detail("CODIGO-DE-LICITACION")
+
+with CompraAgilClient.from_settings(settings, budget=budget) as compra_agil:
+    pagina = compra_agil.list(estado="publicada", region=7, page_size=50)
+    detalle_ca = compra_agil.get_detail("CODIGO-COT26")
+```
+
+Los métodos devuelven DTO de parsing. La conversión al dominio se hace con:
+
+```python
+from datetime import UTC, datetime
+
+from mpmonitor.sources.compra_agil_adapter import to_domain_from_detail
+from mpmonitor.sources.licitaciones_adapter import to_domain
+
+opportunity = to_domain(detalle, observed_at=datetime.now(UTC))
+opportunity_ca = to_domain_from_detail(detalle_ca, observed_at=datetime.now(UTC))
+```
+
+Licitaciones entrega información básica en el listado. Para obtener comprador,
+región, presupuesto e ítems hay que consultar el detalle. Compra Ágil incluye
+esos datos en el listado.
+
+Comparte el mismo `RequestBudget` entre ambos clientes si se usan en la misma
+ejecución; de lo contrario cada instancia tendría su propio tope local.
+
+Las fechas ingenuas se interpretan como `America/Santiago` y se convierten a
+UTC. Los errores tipados están en `mpmonitor.sources.errors`. No se registran
+tickets ni tokens.
+
+La API de Compra Ágil usa `numero_pagina` y `tamano_pagina`. El cliente recibe
+`page` y `page_size` como nombres internos y envía los nombres oficiales. Ver
+`docs/api-notes.md`.
+
 ## Pruebas y calidad
 
 ```bash
@@ -137,8 +193,19 @@ Las pruebas cubren:
 - Migración repetida sobre una base existente.
 - Downgrade y upgrade.
 - Comparación del esquema Alembic con los modelos ORM.
+- Parsing de listados y detalles de ambas APIs.
+- Paginación de Compra Ágil.
+- Conversión de fechas ingenuas desde `America/Santiago`.
+- Presupuesto nulo versus presupuesto cero.
+- HTTP 203, 429, 401, 403, 404 y 5xx.
+- Error de concurrencia 10500.
+- Timeout y errores de conexión.
+- Ticket ausente.
+- JSON inválido.
+- Reintentos con backoff y ausencia de concurrencia.
 
-No se realizan llamadas reales a Mercado Público en las pruebas.
+Las pruebas usan `httpx.MockTransport` y fixtures locales. No realizan llamadas
+reales ni necesitan ticket.
 
 ## Estructura
 
@@ -157,14 +224,26 @@ No se realizan llamadas reales a Mercado Público en las pruebas.
 │   │   ├── enums.py
 │   │   ├── models.py
 │   │   └── regions.py
+│   ├── sources/
+│   │   ├── base.py
+│   │   ├── compra_agil.py
+│   │   ├── compra_agil_adapter.py
+│   │   ├── errors.py
+│   │   ├── http.py
+│   │   ├── licitaciones.py
+│   │   ├── licitaciones_adapter.py
+│   │   └── timezones.py
 │   └── db/
 │       ├── base.py
 │       ├── models.py
 │       ├── repositories.py
 │       ├── session.py
 │       └── types.py
+├── docs/
+│   └── api-notes.md
 ├── tests/
 │   ├── conftest.py
+│   ├── fixtures/
 │   └── unit/
 ├── .env.example
 ├── .gitignore
@@ -190,16 +269,18 @@ El directorio `data/` se crea al aplicar las migraciones. Está ignorado por Git
 - **Histórico:** las oportunidades cerradas se conservan y no se listan como
   activas.
 - **Sin secretos:** `.env` está ignorado. Los secretos se representan con
-  `SecretStr` y no se imprimen en la CLI.
-- **Sin IA y sin llamadas externas en Etapa 1.**
+  `SecretStr`, no se imprimen y los loggers de `httpx` se silencian porque la
+  URL de Licitaciones contiene el ticket.
+- **Sin concurrencia:** el transporte usa un lock y espacia solicitudes.
+- **Errores tipados:** autenticación, cuota, HTTP, conexión, respuesta inválida
+  y concurrencia.
+- **Sin IA.**
 
 ## Próximas etapas
 
-1. Clientes HTTP de Licitaciones y Compra Ágil, con throttling, reintentos y
-   manejo de cuota.
-2. Recolección, normalización y filtrado por palabras clave.
-3. Validación y evaluación determinista de viabilidad.
-4. Informes y notificaciones Telegram.
-5. Automatización con systemd.
+1. Recolección, normalización y filtrado por palabras clave.
+2. Validación y evaluación determinista de viabilidad.
+3. Informes y notificaciones Telegram.
+4. Automatización con systemd.
 
-No avanzar a la Etapa 2 sin aprobación.
+No avanzar a la Etapa 3 sin aprobación.

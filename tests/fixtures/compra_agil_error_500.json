@@ -1,0 +1,12 @@
+{
+  "success": "NOK",
+  "trace": null,
+  "payload": null,
+  "errors": [
+    {
+      "codigo": "500",
+      "mensaje": "Error inesperado en el servidor.",
+      "detalle": null
+    }
+  ]
+}

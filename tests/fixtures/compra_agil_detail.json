@@ -1,0 +1,83 @@
+{
+  "success": "OK",
+  "trace": null,
+  "payload": {
+    "codigo": "1057539-228-COT26",
+    "nombre": "DESARROLLO DE APLICACIÓN WEB PARA GESTIÓN DE SOLICITUDES",
+    "descripcion": "Desarrollo de aplicación web a medida, con integración a API institucional y panel de administración.",
+    "estado": {
+      "id_estado": 1,
+      "codigo": "publicada",
+      "glosa": "Publicada"
+    },
+    "convocatoria": {
+      "estado_convocatoria": 1,
+      "descripcion": "Primer llamado",
+      "fecha_cierre_primer_llamado": "2026-12-05T15:00:00Z",
+      "fecha_cierre_segundo_llamado": null
+    },
+    "fechas": {
+      "fecha_publicacion": "2026-12-01T12:00:00Z",
+      "fecha_cierre": "2026-12-05T15:00:00Z",
+      "fecha_ultimo_cambio": "2026-12-01T12:05:00Z",
+      "fecha_cancelacion": null
+    },
+    "entrega": {
+      "direccion_entrega": "Talca, Región del Maule",
+      "plazo_entrega_dias": 60
+    },
+    "documentos": [
+      {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "nombre": "Bases administrativas.pdf"
+      }
+    ],
+    "presupuesto": {
+      "tipo_presupuesto": "Disponible",
+      "moneda": "CLP",
+      "presupuesto_estimado": null,
+      "monto_disponible": 12000000,
+      "monto_disponible_clp": 12000000,
+      "valor_cambio_moneda": null,
+      "fecha_cambio_moneda": null
+    },
+    "orden_compra": {
+      "id_orden_compra": null,
+      "id_oc": null,
+      "codigo_orden_compra": null,
+      "estado_orden_compra": null
+    },
+    "institucion": {
+      "organismo_comprador": "MUNICIPALIDAD DE TALCA",
+      "rut": "69.123.456-7",
+      "unidad_compra": "Dirección de Informática",
+      "region": 7,
+      "nombre_region": "Maule"
+    },
+    "productos_solicitados": [
+      {
+        "codigo_producto": 43232400,
+        "nombre": "Servicios de desarrollo de software",
+        "descripcion": "Aplicación web de gestión de solicitudes",
+        "cantidad": 1,
+        "unidad_medida": "EA"
+      }
+    ],
+    "proveedores_cotizando": [],
+    "resumen": {
+      "multa_sancion": null,
+      "total_ofertas_recibidas": 0,
+      "total_demandas": 0
+    },
+    "motivos": {
+      "motivo_cancelacion": null,
+      "motivo_desierta": null,
+      "motivo_seleccion": null
+    },
+    "flags": {
+      "considera_requisitos_medioambientales": false,
+      "considera_requisitos_impacto_social_economico": false
+    }
+  },
+  "errors": null
+}

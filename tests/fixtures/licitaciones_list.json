@@ -1,0 +1,21 @@
+{
+  "Cantidad": 2,
+  "FechaCreacion": "2026-12-03T22:12:41.0000000Z",
+  "Version": "v1",
+  "Listado": [
+    {
+      "CodigoExterno": "1234-5-LE26",
+      "Nombre": "DESARROLLO DE PLATAFORMA WEB DE GESTIÓN DOCUMENTAL",
+      "CodigoEstado": 5,
+      "Descripcion": "Servicio de análisis, diseño, desarrollo e implementación de plataforma web.",
+      "FechaCierre": "2026-12-10T15:00:00",
+      "Estado": "Publicada"
+    },
+    {
+      "CodigoExterno": "1234-6-LE26",
+      "Nombre": "SERVICIO DE MANTENIMIENTO INFORMÁTICO",
+      "CodigoEstado": 5,
+      "FechaCierre": null
+    }
+  ]
+}

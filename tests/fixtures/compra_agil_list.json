@@ -1,0 +1,102 @@
+{
+  "success": "OK",
+  "trace": null,
+  "payload": {
+    "items": [
+      {
+        "codigo": "1057539-228-COT26",
+        "nombre": "DESARROLLO DE APLICACIÓN WEB PARA GESTIÓN DE SOLICITUDES",
+        "estado": {
+          "id_estado": 1,
+          "codigo": "publicada",
+          "glosa": "Publicada"
+        },
+        "convocatoria": {
+          "estado_convocatoria": 1,
+          "descripcion": "Primer llamado"
+        },
+        "documentos": [
+          {
+            "id": "11111111-1111-1111-1111-111111111111",
+            "nombre": "Bases administrativas.pdf"
+          }
+        ],
+        "fechas": {
+          "fecha_publicacion": "2026-12-01T12:00:00Z",
+          "fecha_cierre": "2026-12-05T15:00:00Z",
+          "fecha_ultimo_cambio": "2026-12-01T12:05:00Z",
+          "fecha_cancelacion": null
+        },
+        "montos": {
+          "moneda": "CLP",
+          "monto_disponible": 12000000,
+          "monto_disponible_clp": 12000000
+        },
+        "institucion": {
+          "organismo_comprador": "MUNICIPALIDAD DE TALCA",
+          "rut": "69.123.456-7",
+          "unidad_compra": "Dirección de Informática",
+          "region": 7,
+          "nombre_region": "Maule"
+        },
+        "resumen": {
+          "total_ofertas_recibidas": 0
+        },
+        "motivos": {
+          "motivo_cancelacion": null,
+          "motivo_desierta": null,
+          "motivo_seleccion": null
+        },
+        "links": {
+          "detalle": "/v2/compra-agil/1057539-228-COT26"
+        }
+      },
+      {
+        "codigo": "1057539-229-COT26",
+        "nombre": "SERVICIO DE SOPORTE INFORMÁTICO Y MANTENCIÓN",
+        "estado": {
+          "id_estado": 1,
+          "codigo": "publicada",
+          "glosa": "Publicada"
+        },
+        "convocatoria": {
+          "estado_convocatoria": 1,
+          "descripcion": "Primer llamado"
+        },
+        "documentos": [],
+        "fechas": {
+          "fecha_publicacion": "2026-12-02T09:00:00Z",
+          "fecha_cierre": "2026-12-09T18:00:00Z",
+          "fecha_ultimo_cambio": "2026-12-02T09:05:00Z",
+          "fecha_cancelacion": null
+        },
+        "montos": {
+          "moneda": "CLP",
+          "monto_disponible": null,
+          "monto_disponible_clp": null
+        },
+        "institucion": {
+          "organismo_comprador": "SUBSECRETARÍA DE PRUEBA",
+          "rut": "61.000.000-0",
+          "unidad_compra": "Unidad de Compras",
+          "region": 13,
+          "nombre_region": "Metropolitana"
+        },
+        "resumen": {
+          "total_ofertas_recibidas": 0
+        },
+        "motivos": {},
+        "links": {
+          "detalle": "/v2/compra-agil/1057539-229-COT26"
+        }
+      }
+    ],
+    "paginacion": {
+      "total_paginas": 2,
+      "numero_pagina": 1,
+      "tamano_pagina": 2,
+      "total_resultados": 3
+    }
+  },
+  "errors": null
+}
