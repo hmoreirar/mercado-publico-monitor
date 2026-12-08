@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -18,6 +19,15 @@ from mpmonitor.domain.enums import OpportunityStatus, Source
 from mpmonitor.domain.models import Budget, Buyer, Opportunity
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+@pytest.fixture
+def load_fixture() -> Callable[[str], Any]:
+    def _load(name: str) -> Any:
+        return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+    return _load
 
 
 @pytest.fixture

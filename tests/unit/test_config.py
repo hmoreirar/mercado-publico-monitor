@@ -14,8 +14,11 @@ def test_settings_defaults() -> None:
     settings = Settings(_env_file=None)
     assert settings.database_url == "sqlite:///./data/mpmonitor.db"
     assert settings.timezone == "America/Santiago"
-    assert settings.http_user_agent == "mercado-publico-monitor/0.2.0"
+    assert settings.http_user_agent == "mercado-publico-monitor/0.3.0"
     assert settings.http_max_attempts == 3
+    assert settings.relevance_min_score == 5
+    assert settings.compra_agil_lookback_hours == 24
+    assert settings.collection_overlap_minutes == 5
     assert settings.viability_high_max_budget_clp == Decimal("30000000")
     assert settings.deadline_alert_hours_list == (48, 24)
     assert settings.licitaciones_detail_strategy == "keyword"

@@ -38,12 +38,16 @@ class Settings(BaseSettings):
 
     http_timeout_seconds: float = Field(default=20.0, gt=0)
     http_min_interval_seconds: float = Field(default=1.2, ge=0)
-    http_user_agent: str = Field(default="mercado-publico-monitor/0.2.0", min_length=1)
+    http_user_agent: str = Field(default="mercado-publico-monitor/0.3.0", min_length=1)
     http_max_attempts: int = Field(default=3, ge=1, le=10)
     http_backoff_base_seconds: float = Field(default=1.0, ge=0)
     http_backoff_max_seconds: float = Field(default=30.0, ge=0)
     http_retry_jitter_seconds: float = Field(default=0.5, ge=0)
     daily_request_budget: int = Field(default=8000, gt=0)
+
+    relevance_min_score: int = Field(default=5, ge=1, le=100)
+    compra_agil_lookback_hours: int = Field(default=24, ge=1)
+    collection_overlap_minutes: int = Field(default=5, ge=0)
 
     maule_region_code: int = 7
     viability_high_max_budget_clp: Decimal = Field(default=Decimal("30000000"), gt=0)

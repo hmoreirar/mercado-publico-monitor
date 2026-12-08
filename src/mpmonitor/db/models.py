@@ -37,6 +37,7 @@ class OpportunityORM(Base):
         Index("ix_opportunities_closes_at", "closes_at"),
         Index("ix_opportunities_first_seen_at", "first_seen_at"),
         Index("ix_opportunities_region", "buyer_region_code"),
+        Index("ix_opportunities_relevance_score", "relevance_score"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -60,6 +61,8 @@ class OpportunityORM(Base):
     budget_is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     budget_kind: Mapped[str | None] = mapped_column(String(50), nullable=True)
     official_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    work_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="desconocido")
+    relevance_score: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     last_checked_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)

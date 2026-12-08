@@ -50,7 +50,7 @@ def test_get_json_returns_object_and_user_agent() -> None:
     transport = _transport(handler)
     assert transport.get_json("/resource", source="test") == {"ok": True}
     assert seen["url"] == "https://example.test/resource"
-    assert seen["agent"] == "mercado-publico-monitor/0.2.0"
+    assert seen["agent"] == "mercado-publico-monitor/0.3.0"
 
 
 @pytest.mark.parametrize(

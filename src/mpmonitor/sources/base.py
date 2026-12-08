@@ -35,7 +35,7 @@ class BaseSourceClient:
         ticket: str | SecretStr | None,
         transport: HttpTransport | None = None,
         timeout_seconds: float = 20.0,
-        user_agent: str = "mercado-publico-monitor/0.2.0",
+        user_agent: str = "mercado-publico-monitor/0.3.0",
         min_interval_seconds: float = 1.2,
         retry_policy: RetryPolicy | None = None,
         budget: RequestBudget | None = None,

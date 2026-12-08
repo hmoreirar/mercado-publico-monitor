@@ -29,6 +29,7 @@ from mpmonitor.domain.enums import (
     OpportunityStatus,
     Source,
     Viability,
+    WorkMode,
 )
 from mpmonitor.domain.models import (
     Budget,
@@ -82,6 +83,8 @@ def _to_values(opportunity: Opportunity, now: datetime) -> dict[str, Any]:
         "budget_is_published": opportunity.budget.is_published,
         "budget_kind": opportunity.budget.kind,
         "official_url": str(opportunity.official_url) if opportunity.official_url else None,
+        "work_mode": opportunity.work_mode.value,
+        "relevance_score": opportunity.relevance_score,
         "is_active": opportunity.is_open_at(now),
         "first_seen_at": opportunity.first_seen_at,
         "last_checked_at": opportunity.last_checked_at,
@@ -118,6 +121,8 @@ def _to_domain(row: OpportunityORM) -> Opportunity:
             kind=row.budget_kind,
         ),
         official_url=row.official_url,
+        work_mode=WorkMode(row.work_mode),
+        relevance_score=row.relevance_score,
         first_seen_at=row.first_seen_at,
         last_checked_at=row.last_checked_at,
         last_changed_at=row.last_changed_at,
@@ -341,6 +346,18 @@ class CollectionRunRepository:
         self.session.add(row)
         self.session.flush()
         return row.id
+
+    def latest_successful_at(self, source: Source) -> datetime | None:
+        stmt = (
+            select(CollectionRunORM.started_at)
+            .where(
+                CollectionRunORM.source == source.value,
+                CollectionRunORM.status == "ok",
+            )
+            .order_by(CollectionRunORM.started_at.desc())
+            .limit(1)
+        )
+        return self.session.scalar(stmt)
 
     def finish(
         self,

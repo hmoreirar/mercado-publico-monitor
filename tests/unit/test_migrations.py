@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 
@@ -47,7 +48,56 @@ def test_upgrade_from_empty_database(tmp_path: Path) -> None:
     }
     unique = inspector.get_unique_constraints("opportunities")
     assert any(constraint["column_names"] == ["source", "external_id"] for constraint in unique)
+    columns = {column["name"] for column in inspector.get_columns("opportunities")}
+    assert {"work_mode", "relevance_score"} <= columns
     engine.dispose()
+
+
+def test_upgrade_from_previous_revision_preserves_existing_rows(tmp_path: Path) -> None:
+    database_path = tmp_path / "stage2.db"
+    config = _alembic_config(database_path)
+    command.upgrade(config, "0001_initial")
+
+    connection = sqlite3.connect(database_path)
+    connection.execute(
+        """
+        INSERT INTO opportunities (
+            source, external_id, title, buyer_name, modality, status,
+            source_status, budget_currency, budget_is_published, is_active,
+            first_seen_at, last_checked_at, content_hash, raw_data,
+            created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            "licitacion",
+            "1234-5-LE26",
+            "Oportunidad existente",
+            "Organismo",
+            "LE",
+            "publicada",
+            "5",
+            "CLP",
+            0,
+            1,
+            "2026-12-01T12:00:00+00:00",
+            "2026-12-01T12:00:00+00:00",
+            "x" * 64,
+            "{}",
+            "2026-12-01T12:00:00+00:00",
+            "2026-12-01T12:00:00+00:00",
+        ),
+    )
+    connection.commit()
+    connection.close()
+
+    command.upgrade(config, "head")
+
+    connection = sqlite3.connect(database_path)
+    row = connection.execute(
+        "SELECT title, work_mode, relevance_score FROM opportunities"
+    ).fetchone()
+    connection.close()
+    assert row == ("Oportunidad existente", "desconocido", 0)
 
 
 def test_upgrade_existing_database_is_idempotent(

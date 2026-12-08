@@ -7,7 +7,7 @@ import random
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -68,6 +68,7 @@ class RequestBudget:
 
     limit: int
     used: int = 0
+    used_by_source: dict[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.limit <= 0:
@@ -80,6 +81,10 @@ class RequestBudget:
                 f"Tope local de {self.limit} solicitudes alcanzado",
             )
         self.used += 1
+        self.used_by_source[source] = self.used_by_source.get(source, 0) + 1
+
+    def used_for(self, source: str) -> int:
+        return self.used_by_source.get(source, 0)
 
     @property
     def remaining(self) -> int:
@@ -127,7 +132,7 @@ class HttpTransport:
         *,
         base_url: str = "",
         timeout_seconds: float = 20.0,
-        user_agent: str = "mercado-publico-monitor/0.2.0",
+        user_agent: str = "mercado-publico-monitor/0.3.0",
         min_interval_seconds: float = 1.2,
         budget: RequestBudget | None = None,
         client: httpx.Client | None = None,

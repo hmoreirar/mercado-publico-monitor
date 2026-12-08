@@ -27,6 +27,7 @@ from mpmonitor.domain.enums import (
     OpportunityStatus,
     Source,
     Viability,
+    WorkMode,
 )
 from mpmonitor.domain.regions import Region, region_name
 
@@ -94,6 +95,8 @@ class Opportunity(BaseModel):
     closes_at: AwareDatetime | None = None
     budget: Budget = Field(default_factory=Budget)
     official_url: AnyHttpUrl | None = None
+    work_mode: WorkMode = WorkMode.UNKNOWN
+    relevance_score: int = Field(default=0, ge=0, le=100)
     first_seen_at: AwareDatetime
     last_checked_at: AwareDatetime
     last_changed_at: AwareDatetime | None = None

@@ -71,6 +71,24 @@ class Viability(StrEnum):
         }[self]
 
 
+class WorkMode(StrEnum):
+    """Modalidad de ejecución detectada en el texto de la oportunidad."""
+
+    REMOTE = "remoto"
+    ONSITE = "presencial"
+    HYBRID = "mixto"
+    UNKNOWN = "desconocido"
+
+    @property
+    def label(self) -> str:
+        return {
+            WorkMode.REMOTE: "Remoto",
+            WorkMode.ONSITE: "Presencial",
+            WorkMode.HYBRID: "Mixto",
+            WorkMode.UNKNOWN: "No verificable",
+        }[self]
+
+
 class Confidence(StrEnum):
     """Confianza en una evaluación, separada de la viabilidad."""
 

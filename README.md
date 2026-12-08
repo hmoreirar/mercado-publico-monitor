@@ -4,10 +4,10 @@ Monitor automatizado de oportunidades de contratación pública en Chile. La
 versión 1 prioriza servicios tecnológicos que puede ejecutar un proveedor
 pequeño o un desarrollador independiente.
 
-Esta es la **Etapa 2**: estructura, dominio, persistencia SQLite, migraciones,
-configuración, clientes HTTP y adaptadores para Licitaciones API v1 y Compra
-Ágil API v2. Todavía no hay recolección programada, filtros, viabilidad,
-persistencia de oportunidades recolectadas, Telegram ni systemd.
+Esta es la **Etapa 3**: estructura, dominio, persistencia SQLite, migraciones,
+clientes HTTP, adaptadores, recolección manual, filtro de relevancia y
+persistencia de oportunidades. Todavía no hay validación de vigencia,
+evaluación de viabilidad, Telegram ni systemd.
 
 ## Requisitos
 
@@ -58,12 +58,15 @@ Variables principales:
 | `TELEGRAM_CHAT_ID` | vacío | Chat de Telegram, etapa posterior |
 | `HTTP_TIMEOUT_SECONDS` | `20` | Timeout HTTP |
 | `HTTP_MIN_INTERVAL_SECONDS` | `1.2` | Espaciado entre solicitudes |
-| `HTTP_USER_AGENT` | `mercado-publico-monitor/0.2.0` | User-Agent identificable |
+| `HTTP_USER_AGENT` | `mercado-publico-monitor/0.3.0` | User-Agent identificable |
 | `HTTP_MAX_ATTEMPTS` | `3` | Intentos totales por solicitud |
 | `HTTP_BACKOFF_BASE_SECONDS` | `1` | Base del backoff exponencial |
 | `HTTP_BACKOFF_MAX_SECONDS` | `30` | Tope del backoff |
 | `HTTP_RETRY_JITTER_SECONDS` | `0.5` | Jitter adicional |
 | `DAILY_REQUEST_BUDGET` | `8000` | Tope local de cuota diaria |
+| `RELEVANCE_MIN_SCORE` | `5` | Umbral mínimo de relevancia |
+| `COMPRA_AGIL_LOOKBACK_HOURS` | `24` | Ventana inicial de Compra Ágil |
+| `COLLECTION_OVERLAP_MINUTES` | `5` | Solapamiento entre ejecuciones |
 | `MAULE_REGION_CODE` | `7` | Prioridad regional |
 | `VIABILITY_HIGH_MAX_BUDGET_CLP` | `30000000` | Umbral de viabilidad alta |
 | `VIABILITY_LOW_MIN_BUDGET_CLP` | `100000000` | Umbral de viabilidad baja |
@@ -104,6 +107,10 @@ La tabla `opportunities` tiene una restricción única en
 repetir la misma oportunidad actualiza el registro existente y conserva
 `first_seen_at`.
 
+La migración `0002_work_mode_relevance` agrega `work_mode` y
+`relevance_score`. Las categorías detectadas se guardan en
+`opportunity_categories`.
+
 Revisar el estado de las migraciones:
 
 ```bash
@@ -113,7 +120,7 @@ uv run alembic history
 
 ## Uso
 
-Comandos disponibles en esta etapa:
+Comandos disponibles:
 
 ```bash
 uv run mpmonitor --version
@@ -121,12 +128,54 @@ uv run mpmonitor config-check
 uv run mpmonitor init-db
 ```
 
+Recolección manual:
+
+```bash
+# Ambas fuentes, solo candidatos por título
+uv run mpmonitor collect
+
+# Sin persistir cambios
+uv run mpmonitor collect --dry-run
+
+# Una fuente
+uv run mpmonitor collect --source licitaciones
+uv run mpmonitor collect --source compra_agil
+
+# Consultar detalle de todas las licitaciones activas
+uv run mpmonitor collect --source licitaciones --full
+
+# Limitar pruebas
+uv run mpmonitor collect --limit 20
+uv run mpmonitor collect --source compra_agil --since 2026-12-01 --max-pages 2
+```
+
+`collect` requiere `MERCADO_PUBLICO_TICKET` y una base migrada. Devuelve código
+de salida 1 si alguna fuente termina en `partial` o `failed`.
+
 `python -m mpmonitor` también funciona dentro del entorno virtual.
+
+## Recolección y filtro
+
+- **Licitaciones:** descarga activas, prefiltra por título y consulta detalle
+  solo de candidatos. `--full` o `LICITACIONES_DETAIL_STRATEGY=full` consulta
+  todas, pero puede consumir ~4.700 solicitudes y 80 minutos.
+- **Compra Ágil:** sincronización incremental por `cambio_desde`. Usa la
+  última ejecución exitosa menos un solapamiento de 5 minutos. Si no existe,
+  usa 24 horas.
+- **Filtro:** reglas deterministas por categoría tecnológica, términos
+  negativos, prioridad Maule y modalidad de trabajo.
+- **Remoto/presencial:** se detecta por texto. Sin evidencia queda
+  `desconocido`; no se asume remoto.
+- **Persistencia:** solo se guardan oportunidades que superan el umbral. Las
+  categorías se reemplazan sin duplicar. `first_seen_at` se conserva.
+- **Errores:** una fuente puede quedar `partial` o `failed`. No se convierte un
+  fallo en una lista vacía.
+- **Cuota:** `RequestBudget` compartido entre fuentes y registro diario en
+  `api_usage`.
 
 ## Clientes HTTP
 
-Los clientes no se ejecutan desde la CLI todavía. Se pueden usar desde Python
-con el ticket configurado:
+Los clientes también se pueden usar desde Python con el ticket configurado:
 
 ```python
 from mpmonitor.config import get_settings
@@ -203,6 +252,15 @@ Las pruebas cubren:
 - Ticket ausente.
 - JSON inválido.
 - Reintentos con backoff y ausencia de concurrencia.
+- Filtro por categorías, términos negativos y prioridad Maule.
+- Detección de trabajo remoto, presencial, mixto y desconocido.
+- Recolección end-to-end con clientes simulados.
+- Deduplicación y actualización en una segunda ejecución.
+- Skip de detalles para títulos no relevantes.
+- Dry-run sin persistencia.
+- Cuota agotada y fallo parcial sin ocultar errores.
+- Ventana incremental de Compra Ágil.
+- Migración con filas existentes desde `0001_initial`.
 
 Las pruebas usan `httpx.MockTransport` y fixtures locales. No realizan llamadas
 reales ni necesitan ticket.
@@ -214,7 +272,9 @@ reales ni necesitan ticket.
 ├── alembic/
 │   ├── env.py
 │   ├── script.py.mako
-│   └── versions/0001_initial.py
+│   └── versions/
+│       ├── 0001_initial.py
+│       └── 0002_work_mode_relevance.py
 ├── src/mpmonitor/
 │   ├── cli.py
 │   ├── config.py
@@ -224,6 +284,9 @@ reales ni necesitan ticket.
 │   │   ├── enums.py
 │   │   ├── models.py
 │   │   └── regions.py
+│   ├── services/
+│   │   ├── collector.py
+│   │   └── relevance.py
 │   ├── sources/
 │   │   ├── base.py
 │   │   ├── compra_agil.py
@@ -240,7 +303,8 @@ reales ni necesitan ticket.
 │       ├── session.py
 │       └── types.py
 ├── docs/
-│   └── api-notes.md
+│   ├── api-notes.md
+│   └── relevance.md
 ├── tests/
 │   ├── conftest.py
 │   ├── fixtures/
@@ -274,13 +338,17 @@ El directorio `data/` se crea al aplicar las migraciones. Está ignorado por Git
 - **Sin concurrencia:** el transporte usa un lock y espacia solicitudes.
 - **Errores tipados:** autenticación, cuota, HTTP, conexión, respuesta inválida
   y concurrencia.
+- **Filtro determinista:** categorías, términos negativos, Maule y modalidad de
+  trabajo. Sin IA.
+- **Cobertura parcial explícita:** cada fuente registra `ok`, `partial` o
+  `failed`; no se transforma un fallo en “sin coincidencias”.
+- **Cuota doble:** tope local en memoria y registro diario en `api_usage`.
 - **Sin IA.**
 
 ## Próximas etapas
 
-1. Recolección, normalización y filtrado por palabras clave.
-2. Validación y evaluación determinista de viabilidad.
-3. Informes y notificaciones Telegram.
-4. Automatización con systemd.
+1. Validación de vigencia y evaluación determinista de viabilidad.
+2. Informes y notificaciones Telegram.
+3. Automatización con systemd.
 
-No avanzar a la Etapa 3 sin aprobación.
+No avanzar a la Etapa 4 sin aprobación.
